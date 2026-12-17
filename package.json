@@ -8,6 +8,7 @@
     "dev:api": "node --watch api/server.js",
     "dev:web": "vite --host 127.0.0.1 --port 5173",
     "build": "vite build",
+    "db:summary": "node --import dotenv/config scripts/database-summary.js",
     "test": "node --test tests/content.test.js",
     "test:integration": "node --import dotenv/config --test tests/database.integration.test.js",
     "start": "node api/server.js"

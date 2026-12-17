@@ -25,6 +25,7 @@ La matriz reproducible de respuestas HTTP está en [docs/auth-test-plan.md](docs
 La API está disponible en `http://127.0.0.1:3000/api`. El contenedor publica MySQL en el puerto local `33063` para evitar conflictos con otros proyectos.
 
 Ejecuta `npm test` para validar reglas, permisos y errores; `npm run test:integration` verifica el CRUD y las transacciones contra MySQL real (inicia Compose primero); `npm run build` comprueba la compilación web. Los detalles están en [docs/architecture.md](docs/architecture.md).
+`npm run db:summary` muestra los recuentos reales de las cuatro tablas y las claves foráneas para comprobar la importación.
 
 Grafana queda en `http://127.0.0.1:3001` y Loki en `http://127.0.0.1:3100`. Grafana permite consulta local en modo Viewer; sus credenciales de administración se definen en `.env`. Las consultas LogQL están en [docs/observability.md](docs/observability.md).
 

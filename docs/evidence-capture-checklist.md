@@ -5,7 +5,7 @@ Guarda las imágenes en una carpeta local `evidencias/` con estos nombres. Toma 
 | N.º | Nombre sugerido | Qué debe verse |
 |---:|---|---|
 | 01 | `01-mysql-en-ejecucion.png` | Docker Desktop con `netflixdb-mysql` activo y el puerto local `33063`. |
-| 02 | `02-esquema-y-datos.png` | Tablas principales y recuentos de movie, tv_show, season y view_summary. |
+| 02 | `02-esquema-y-datos.png` | Ejecuta `npm run db:summary` y captura en pantalla los recuentos de movie, tv_show, season y view_summary, y las 3 claves foráneas. |
 | 03 | `03-interfaz-inicial.png` | Página inicial cargada localmente en Brave. |
 | 04 | `04-arquitectura-proyecto.png` | Estructura de carpetas, rutas, servicios y repositorio. |
 | 05 | `05-inicio-catalogo.png` | Página principal con catálogo cargado después de iniciar sesión. |
@@ -21,7 +21,7 @@ Guarda las imágenes en una carpeta local `evidencias/` con estos nombres. Toma 
 | 15 | `15-auth-admin.png` | Sesión válida con permisos de administración. |
 | 16 | `16-auth-401-403.png` | Respuesta 401 sin token/inválido y 403 sin permiso suficiente. |
 | 17 | `17-grafana-loki.png` | Grafana Explore con registros de solicitudes y cambios consultables. |
-| 18 | `18-pruebas-resultados.png` | Resultados finales de las pruebas funcionales. |
+| 18 | `18-pruebas-resultados.png` | Resultados de `npm test` y `npm run test:integration` (7 unitarias y 4 de integración en la ejecución actual). |
 | 19 | `19-repositorio-publico.png` | Repositorio público con README, código y scripts, sin secretos. |
 
 **Captura 01 ya corresponde a la pantalla de Docker Desktop abierta durante la sesión.** El asistente irá indicando las capturas siguientes al llegar a cada estado verificable.
