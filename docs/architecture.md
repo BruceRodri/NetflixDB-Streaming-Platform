@@ -31,7 +31,7 @@ Cuando una operación crea, modifica o elimina un contenido, `ContentService` em
 
 ## Decisión de esquema
 
-Se eligió MySQL 8.4, una de las versiones permitidas por la actividad. La copia local elimina solamente la unicidad de `tv_show.title`, porque hay títulos de serie repetidos en los datos entregados. Las claves foráneas permanecen activas y las pruebas confirman el rechazo al eliminar una serie que conserva una temporada relacionada. La explicación y las instrucciones de inicialización están en [database/README.md](../database/README.md).
+Se eligió MySQL 8.4, una de las versiones permitidas por la actividad. La copia local elimina solamente la unicidad de `tv_show.title`, porque hay títulos de serie repetidos en los datos entregados. La migración [001_drop_tv_show_title_unique.sql](../database/migrations/001_drop_tv_show_title_unique.sql) aplica el mismo cambio a una base importada desde el SQL MySQL original. Las claves foráneas permanecen activas y las pruebas confirman el rechazo al eliminar una serie que conserva una temporada relacionada. La explicación y las instrucciones de inicialización están en [database/README.md](../database/README.md).
 
 ## Pruebas automatizadas
 
