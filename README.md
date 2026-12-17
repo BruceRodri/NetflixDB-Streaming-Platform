@@ -2,6 +2,8 @@
 
 Aplicación académica para consultar y administrar películas, series y temporadas de NetflixDB.
 
+Repositorio público: [github.com/BruceRodri/NetflixDB-Streaming-Platform](https://github.com/BruceRodri/NetflixDB-Streaming-Platform).
+
 ## Tecnologías
 
 - MySQL 8.4 en Docker para la base de datos.
