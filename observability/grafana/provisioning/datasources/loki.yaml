@@ -1,7 +1,12 @@
 apiVersion: 1
 
+deleteDatasources:
+  - name: NetflixDB Loki
+    orgId: 1
+
 datasources:
   - name: NetflixDB Loki
+    uid: netflixdb-loki
     type: loki
     access: proxy
     url: http://loki:3100

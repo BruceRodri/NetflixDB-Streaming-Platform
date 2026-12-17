@@ -1,6 +1,6 @@
 # Observabilidad con Grafana y Loki
 
-Los registros estructurados de Express se envían a Loki con la etiqueta `service="netflixdb-api"`. Grafana obtiene los datos del origen `NetflixDB Loki`, provisionado por Compose.
+Los registros estructurados de Express se envían a Loki con la etiqueta `service="netflixdb-api"`. Grafana obtiene los datos del origen `NetflixDB Loki`, provisionado por Compose. El tablero **NetflixDB · Observabilidad** ya está provisionado y abre directamente en `http://127.0.0.1:3001/d/netflixdb-api-logs/netflixdb-observabilidad`.
 
 ## Consultar los registros
 
