@@ -35,7 +35,7 @@ Se eligió MySQL 8.4, una de las versiones permitidas por la actividad. La copia
 
 ## Pruebas automatizadas
 
-- `npm test`: validaciones, límites, permisos, observador y respuestas de error.
+- `npm test`: validaciones, límites, permisos, observador, respuestas HTTP y rutas REST con un autenticador de prueba inyectado. La validación JWT real se confirma después de configurar Auth0.
 - `npm run test:integration`: pruebas que escriben filas temporales en MySQL real para los tres CRUD, integridad referencial, commit y rollback. Antes de ejecutarlas, inicia Compose y configura `.env`.
 - `npm run test:http`: envía JSON mal formado a la API y confirma que la respuesta 400 y sus registros correlacionados aparecen en Loki; requiere que API, Loki y `.env` estén activos.
 - `npm run build`: verifica la compilación de la interfaz.

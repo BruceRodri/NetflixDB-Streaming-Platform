@@ -2,17 +2,16 @@ import { Router } from 'express';
 import { requireAuth, requirePermission } from './auth.js';
 import { AppError } from './errors.js';
 
-const read = [requireAuth, requirePermission('catalog:read')];
-const write = [requireAuth, requirePermission('catalog:write')];
-
 function searchText(value) {
   if (value === undefined) return '';
   if (typeof value !== 'string' || value.length > 100) throw new AppError(400, 'VALIDATION_ERROR', 'La búsqueda admite hasta 100 caracteres.');
   return value.trim();
 }
 
-export function createRoutes(service) {
+export function createRoutes(service, { authenticate = requireAuth, authorize = requirePermission } = {}) {
   const router = Router();
+  const read = [authenticate, authorize('catalog:read')];
+  const write = [authenticate, authorize('catalog:write')];
   router.get('/catalog', ...read, async (req, res) => res.json(await service.catalog(searchText(req.query.q), req.query.limit)));
   router.get('/stats/top', ...read, async (req, res) => res.json(await service.topViewed(req.query.limit)));
 

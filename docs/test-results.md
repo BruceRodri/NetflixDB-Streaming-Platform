@@ -16,7 +16,7 @@ Ejecución local del proyecto en diciembre de 2026. Separa las pruebas automatiz
 
 ## Pruebas automatizadas
 
-`npm test`: **8 aprobadas, 0 fallidas**.
+`npm test`: **9 aprobadas, 0 fallidas**.
 
 | Caso | Resultado |
 |---|---|
@@ -24,6 +24,7 @@ Ejecución local del proyecto en diciembre de 2026. Separa las pruebas automatiz
 | Película inexistente | Aprobado; produce 404. |
 | Evento Observer al crear película | Aprobado; registra entidad, acción, ID y `requestId`. |
 | Permiso Consulta y denegación de escritura | Aprobado; lectura permitida y escritura rechazada con 403. |
+| Rutas REST y códigos HTTP | Aprobado con autenticación de prueba inyectada: `401` sin token/malformado, `200` lectura, `403` escritura por lector, `201` alta por administrador, `404` inexistente y `400` JSON inválido. No sustituye la validación real de JWT de Auth0. |
 | Auth0 no configurado | Aprobado; middleware devuelve `503 AUTH_NOT_CONFIGURED` sin intentar validar JWT. |
 | Respuestas controladas 400/401/403/404/409/500 | Aprobado con dobles de respuesta HTTP; errores 500 no revelan el mensaje interno. |
 | Límites de consulta | Aprobado; acepta límites dentro del rango y rechaza valores fuera de él. |

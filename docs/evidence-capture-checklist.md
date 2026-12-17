@@ -21,7 +21,7 @@ Guarda las imágenes en una carpeta local `evidencias/` con estos nombres. Toma 
 | 15 | `15-auth-admin.png` | Sesión válida con permisos de administración. |
 | 16 | `16-auth-401-403.png` | Respuesta 401 sin token/inválido y 403 sin permiso suficiente. |
 | 17 | `17-grafana-loki.png` | Tablero provisionado de Grafana abierto en `http://127.0.0.1:3001/d/netflixdb-api-logs/netflixdb-observabilidad`, con registros de solicitudes y errores consultables. |
-| 18 | `18-pruebas-resultados.png` | Resultados de `npm test` (8 unitarias), `npm run test:integration` (4 de integración) y `npm run test:http` (HTTP 400 visible en Loki). |
+| 18 | `18-pruebas-resultados.png` | Resultados de `npm test` (9 pruebas unitarias/de rutas REST), `npm run test:integration` (4 de integración) y `npm run test:http` (HTTP 400 visible en Loki). |
 | 19 | `19-repositorio-publico.png` | Repositorio público con README, código y scripts, sin secretos. |
 
 El asistente irá indicando las capturas al llegar a cada estado verificable. Las imágenes no se guardan automáticamente: confirma que cada archivo exista en `evidencias/` antes de incorporarlo al informe.
