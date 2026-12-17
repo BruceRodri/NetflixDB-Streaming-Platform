@@ -20,6 +20,7 @@ Repositorio público: [github.com/BruceRodri/NetflixDB-Streaming-Platform](https
 5. Completa las variables de Auth0 en `.env` antes de iniciar sesión.
 
 La guía de alta del cliente, la API, los permisos, los roles y Google/GitHub está en [docs/auth0-setup.md](docs/auth0-setup.md).
+La matriz reproducible de respuestas HTTP está en [docs/auth-test-plan.md](docs/auth-test-plan.md).
 
 La API está disponible en `http://127.0.0.1:3000/api`. El contenedor publica MySQL en el puerto local `33063` para evitar conflictos con otros proyectos.
 
