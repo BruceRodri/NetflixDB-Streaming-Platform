@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ContentService } from '../api/content.service.js';
 import { ContentRepository } from '../api/content.repository.js';
 import { AppError, errorHandler } from '../api/errors.js';
-import { requirePermission } from '../api/auth.js';
+import { requireAuth, requirePermission } from '../api/auth.js';
 
 function makeService(repository = {}) {
   const emitted = [];
@@ -46,6 +46,24 @@ test('allows read permission and rejects write permission for a reader token', (
   requirePermission('catalog:write')({ auth: { payload: { permissions: ['catalog:read'] } } }, {}, (error) => denied.push(error));
   assert.equal(denied[0].status, 403);
   assert.equal(denied[0].code, 'FORBIDDEN');
+});
+
+test('reports missing Auth0 configuration without attempting token validation', () => {
+  const previousDomain = process.env.AUTH0_DOMAIN;
+  const previousAudience = process.env.AUTH0_AUDIENCE;
+  delete process.env.AUTH0_DOMAIN;
+  delete process.env.AUTH0_AUDIENCE;
+  let received;
+  try {
+    requireAuth({}, {}, (error) => { received = error; });
+  } finally {
+    if (previousDomain === undefined) delete process.env.AUTH0_DOMAIN;
+    else process.env.AUTH0_DOMAIN = previousDomain;
+    if (previousAudience === undefined) delete process.env.AUTH0_AUDIENCE;
+    else process.env.AUTH0_AUDIENCE = previousAudience;
+  }
+  assert.equal(received.status, 503);
+  assert.equal(received.code, 'AUTH_NOT_CONFIGURED');
 });
 
 test('maps API failures to safe 400, 401, 403, 404, 409, and 500 responses', () => {
