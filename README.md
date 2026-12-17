@@ -21,10 +21,12 @@ Repositorio público: [github.com/BruceRodri/NetflixDB-Streaming-Platform](https
 
 La guía de alta del cliente, la API, los permisos, los roles y Google/GitHub está en [docs/auth0-setup.md](docs/auth0-setup.md).
 La matriz reproducible de respuestas HTTP está en [docs/auth-test-plan.md](docs/auth-test-plan.md).
+Los resultados observados y los casos pendientes se registran en [docs/test-results.md](docs/test-results.md).
 
 La API está disponible en `http://127.0.0.1:3000/api`. El contenedor publica MySQL en el puerto local `33063` para evitar conflictos con otros proyectos.
 
 Ejecuta `npm test` para validar reglas, permisos y errores; `npm run test:integration` verifica el CRUD y las transacciones contra MySQL real (inicia Compose primero); `npm run build` comprueba la compilación web. Los detalles están en [docs/architecture.md](docs/architecture.md).
+Con la API y Loki levantados, `npm run test:http` verifica que un JSON inválido reciba `400` y que tanto el error como la finalización lleguen a Loki.
 `npm run db:summary` muestra los recuentos reales de las cuatro tablas y las claves foráneas para comprobar la importación.
 
 Grafana queda en `http://127.0.0.1:3001` y Loki en `http://127.0.0.1:3100`. Grafana permite consulta local en modo Viewer; sus credenciales de administración se definen en `.env`. Las consultas LogQL están en [docs/observability.md](docs/observability.md).

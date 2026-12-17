@@ -35,7 +35,6 @@ const webDirectory = path.resolve(here, '../web/dist');
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(express.json({ limit: '1mb' }));
 app.use(pinoHttp({
   logger,
   genReqId(request, response) {
@@ -49,6 +48,8 @@ app.use(pinoHttp({
     res(response) { return { statusCode: response.statusCode }; },
   },
 }));
+// Attach request logging before body parsing so malformed JSON is captured too.
+app.use(express.json({ limit: '1mb' }));
 
 const repository = new ContentRepository(pool);
 const contentService = new ContentService(repository, domainEvents);
