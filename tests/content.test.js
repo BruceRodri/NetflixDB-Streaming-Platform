@@ -53,6 +53,9 @@ test('maps API failures to safe 400, 401, 403, 404, 409, and 500 responses', () 
     [new AppError(403, 'FORBIDDEN', 'Sin permiso.'), 403, 'FORBIDDEN', 'Sin permiso.'],
     [new AppError(404, 'NOT_FOUND', 'No existe.'), 404, 'NOT_FOUND', 'No existe.'],
     [Object.assign(new Error('duplicate'), { code: 'ER_DUP_ENTRY' }), 409, 'CONFLICT', 'Ya existe un registro con esos datos.'],
+    [Object.assign(new Error('related row'), { code: 'ER_ROW_IS_REFERENCED_2' }), 409, 'RELATED_RECORDS', 'No se puede eliminar: existen registros relacionados.'],
+    [Object.assign(new Error('missing parent'), { code: 'ER_NO_REFERENCED_ROW_2' }), 409, 'INVALID_RELATION', 'La relación indicada no existe.'],
+    [Object.assign(new Error('check constraint'), { code: 'ER_CHECK_CONSTRAINT_VIOLATED' }), 400, 'INVALID_DATA', 'Los datos no cumplen las restricciones de la base.'],
     [Object.assign(new Error('secret database connection'), { code: 'ECONNREFUSED' }), 500, 'INTERNAL_ERROR', 'Ocurrió un error interno.'],
   ];
   for (const [error, status, code, message] of cases) {
