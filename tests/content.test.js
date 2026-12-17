@@ -100,6 +100,16 @@ test('enforces bounded list limits', async () => {
   assert.throws(() => service.catalog('', '1000'), (error) => error.status === 400);
 });
 
+test('admin pagination enforces a maximum of 20 and validates the page number', async () => {
+  let received;
+  const { service } = makeService({ getMoviesPage: async (...args) => { received = args; return { items: [], total: 0 }; } });
+  const page = await service.adminMovies('recent', '2', '20');
+  assert.deepEqual(received, ['recent', 20, 20]);
+  assert.deepEqual(page, { items: [], total: 0, page: 2, pageSize: 20, totalPages: 0 });
+  await assert.rejects(service.adminMovies('', 1, 21), (error) => error.status === 400);
+  await assert.rejects(service.adminMovies('', 0, 20), (error) => error.status === 400);
+});
+
 test('rolls back a series insert if its first season insert fails', async () => {
   const calls = [];
   const connection = {

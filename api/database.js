@@ -6,7 +6,7 @@ export const pool = mysql.createPool({
   user: process.env.DB_USER ?? 'root',
   password: process.env.DB_PASSWORD ?? process.env.MYSQL_ROOT_PASSWORD,
   database: process.env.DB_NAME ?? 'netflixdb',
-  // This compose database is bound to loopback only; MySQL 8.4 uses caching_sha2_password.
+  // ESTA BASE DE COMPOSE SOLO ESCUCHA EN LOOPBACK; MYSQL 8.4 USA CACHING_SHA2_PASSWORD.
   allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
   waitForConnections: true,
   connectionLimit: 10,

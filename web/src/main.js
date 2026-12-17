@@ -1,6 +1,7 @@
 import { createAuth0Client } from '@auth0/auth0-spa-js';
 import './styles.css';
 import './admin.css';
+import './ux.css';
 
 const auth0Domain = import.meta.env.VITE_AUTH0_DOMAIN?.trim();
 const auth0ClientId = import.meta.env.VITE_AUTH0_CLIENT_ID?.trim();
@@ -9,6 +10,8 @@ const grid = document.querySelector('#catalog-grid');
 const statsList = document.querySelector('#stats-list');
 const detailsDialog = document.querySelector('#details-dialog');
 let authClient = null;
+let authInitialization = null;
+let authInitializationError = null;
 let currentUser = null;
 let catalogItems = [];
 let currentFilter = 'all';
@@ -16,10 +19,33 @@ let currentSearch = '';
 let loadedLimit = 40;
 let currentPermissions = new Set();
 let adminKind = 'movie';
+let adminPage = 1;
+let adminLoadSequence = 0;
+let adminSearchTimer = null;
+const adminPageSize = 20;
 
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
+
+function formatReleaseDate(value) {
+  if (!value) return '';
+  const text = String(value).slice(0, 10);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (iso) return `${iso[3]}-${iso[2]}-${iso[1]}`;
+  return text;
+}
+
+function isValidDmyDate(value) {
+  if (!value) return true;
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value);
+  if (!match) return false;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return year >= 1000 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
 
 function toast(message) {
   const node = document.querySelector('#toast');
@@ -34,9 +60,12 @@ function setSession(user, isAdmin = false) {
   document.querySelector('#account-label').textContent = loggedIn ? (user.name ?? user.email ?? 'Cuenta activa') : 'Sesión no iniciada';
   document.querySelector('#login-button').classList.toggle('hidden', loggedIn);
   document.querySelector('#logout-button').classList.toggle('hidden', !loggedIn);
-  document.querySelector('#hero-login').textContent = loggedIn ? 'Cuenta conectada ✓' : 'Acceso de estudiante ↗';
+  document.querySelector('#hero-login').textContent = loggedIn ? 'Sesión activa ✓' : 'Iniciar sesión';
   document.querySelector('#admin-link').classList.toggle('hidden', !loggedIn || !isAdmin);
   document.querySelector('#administrar').classList.toggle('hidden', !loggedIn || !isAdmin);
+  document.querySelector('#search-input').disabled = !loggedIn;
+  document.querySelector('#catalog-search button[type="submit"]').disabled = !loggedIn;
+  document.querySelectorAll('.filter-chip').forEach((button) => { button.disabled = !loggedIn; });
 }
 
 async function getToken() {
@@ -123,28 +152,46 @@ async function showDetails(item) {
     const path = item.type === 'movie' ? `/api/movies/${item.id}` : `/api/series/${item.id}`;
     const data = await api(path);
     const seasons = data.seasons ?? [];
-    content.innerHTML = `<p class="eyebrow">${item.type === 'movie' ? 'PELÍCULA' : 'SERIE'} · NETFLIXDB</p><h2>${escapeHtml(data.title)}</h2><p class="detail-original">${escapeHtml(data.original_title ?? 'Título original no registrado')}</p><div class="detail-metadata"><span>${data.release_date?.slice(0, 10) ?? 'Fecha sin registro'}</span>${data.runtime ? `<span>${data.runtime} min</span>` : ''}<span>${data.available_globally ? 'Disponible globalmente' : 'Disponibilidad regional'}</span></div>${item.type === 'series' ? `<h3 class="season-heading">Temporadas <span>${seasons.length}</span></h3><div class="season-list">${seasons.map((season) => `<div class="season-item"><span class="season-number">${String(season.season_number ?? '—').padStart(2, '0')}</span><strong>${escapeHtml(season.title)}</strong><span>${season.runtime ? `${season.runtime} min` : ''}</span></div>`).join('') || '<p class="detail-original">No hay temporadas registradas.</p>'}</div>` : ''}`;
+    content.innerHTML = `<p class="eyebrow">${item.type === 'movie' ? 'PELÍCULA' : 'SERIE'} · NETFLIXDB</p><h2>${escapeHtml(data.title)}</h2><p class="detail-original">${escapeHtml(data.original_title ?? 'Título original no registrado')}</p><div class="detail-metadata"><span>${escapeHtml(formatReleaseDate(data.release_date) || 'Fecha sin registro')}</span>${data.runtime ? `<span>${data.runtime} min</span>` : ''}<span>${data.available_globally ? 'Disponible globalmente' : 'Disponibilidad regional'}</span></div>${item.type === 'series' ? `<h3 class="season-heading">Temporadas <span>${seasons.length}</span></h3><div class="season-list">${seasons.map((season) => `<div class="season-item"><span class="season-number">${String(season.season_number ?? '—').padStart(2, '0')}</span><strong>${escapeHtml(season.title)}</strong><span>${season.runtime ? `${season.runtime} min` : ''}</span></div>`).join('') || '<p class="detail-original">No hay temporadas registradas.</p>'}</div>` : ''}`;
   } catch (error) {
     content.innerHTML = `<p class="eyebrow">DETALLE</p><h2>No se pudo abrir</h2><p class="detail-original">${escapeHtml(error.message)}</p>`;
   }
 }
 
 const adminEndpoints = { movie: '/api/movies', series: '/api/series', season: '/api/seasons' };
+const adminListEndpoints = { movie: '/api/admin/movies', series: '/api/admin/series', season: '/api/admin/seasons' };
 const kindNames = { movie: 'película', series: 'serie', season: 'temporada' };
 
 async function loadAdmin() {
   if (!currentPermissions.has('catalog:write')) return;
+  const loadSequence = ++adminLoadSequence;
   const tbody = document.querySelector('#admin-rows');
   tbody.innerHTML = '<tr><td colspan="4" class="admin-message">Cargando registros…</td></tr>';
   try {
-    const items = await api(`${adminEndpoints[adminKind]}?limit=500`);
-    document.querySelector('#admin-count').textContent = `${items.length} registros`;
-    tbody.innerHTML = items.map((item) => {
+    const params = new URLSearchParams({
+      q: document.querySelector('#admin-search-input').value.trim(),
+      page: String(adminPage),
+      pageSize: String(adminPageSize),
+    });
+    const result = await api(`${adminListEndpoints[adminKind]}?${params}`);
+    if (loadSequence !== adminLoadSequence) return;
+    const totalPages = Math.max(1, result.totalPages);
+    if (adminPage > totalPages) {
+      adminPage = totalPages;
+      return loadAdmin();
+    }
+    document.querySelector('#admin-count').textContent = `${result.total.toLocaleString('es-EC')} registros`;
+    document.querySelector('#admin-page-status').textContent = `Página ${adminPage} de ${totalPages}`;
+    document.querySelector('#admin-previous').disabled = adminPage <= 1;
+    document.querySelector('#admin-next').disabled = adminPage >= totalPages;
+    tbody.innerHTML = result.items.map((item) => {
       const related = adminKind === 'season' ? item.series_title : (adminKind === 'series' ? `${item.season_count ?? 0} temporadas` : 'Película');
-      return `<tr data-id="${item.id}"><td><strong>${escapeHtml(item.title)}</strong><small>#${item.id}</small></td><td>${escapeHtml(related)}</td><td>${escapeHtml(item.release_date?.slice(0, 10) ?? '—')}</td><td class="admin-actions"><button type="button" data-action="edit">Editar</button><button type="button" data-action="delete">Eliminar</button></td></tr>`;
-    }).join('') || '<tr><td colspan="4" class="admin-message">No hay registros para mostrar.</td></tr>';
+      return `<tr data-id="${item.id}"><td data-label="Título"><strong>${escapeHtml(item.title)}</strong><small>#${item.id}</small></td><td data-label="Tipo / serie">${escapeHtml(related)}</td><td data-label="Fecha">${escapeHtml(formatReleaseDate(item.release_date) || '—')}</td><td data-label="Acciones" class="admin-actions"><button type="button" data-action="edit">Editar</button><button type="button" data-action="delete">Eliminar</button></td></tr>`;
+    }).join('') || '<tr><td colspan="4" class="admin-message">No hay registros que coincidan con la búsqueda.</td></tr>';
   } catch (error) {
+    if (loadSequence !== adminLoadSequence) return;
     tbody.innerHTML = `<tr><td colspan="4" class="admin-message">${escapeHtml(error.message)}</td></tr>`;
+    toast(error.message);
   }
 }
 
@@ -154,6 +201,9 @@ function fieldMarkup({ name, label, type = 'text', value = '', required = false,
   if (options) {
     const optionHtml = options.map((option) => `<option value="${escapeHtml(option.value)}" ${String(option.value) === String(value) ? 'selected' : ''}>${escapeHtml(option.label)}</option>`).join('');
     return `${labelHtml}<select name="${escapeHtml(name)}" ${req}>${optionHtml}</select></label>`;
+  }
+  if (type === 'date') {
+    return `${labelHtml}<input class="date-input" name="${escapeHtml(name)}" type="text" inputmode="numeric" placeholder="DD-MM-YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])-(?:0[1-9]|1[0-2])-[0-9]{4}" title="Escribe la fecha como DD-MM-YYYY, por ejemplo 05-09-2024." value="${escapeHtml(value ?? '')}" ${req}><small class="form-hint">Día-mes-año, por ejemplo 05-09-2024</small></label>`;
   }
   const inputType = type === 'textarea' ? 'textarea' : 'input';
   if (inputType === 'textarea') return `${labelHtml}<textarea name="${escapeHtml(name)}" maxlength="255" ${req}>${escapeHtml(value)}</textarea></label>`;
@@ -165,7 +215,7 @@ function commonFields(prefix = '', data = {}, includeRuntime = false) {
   const fields = [
     { name: key('title'), label: 'Título', value: data.title ?? '', required: true },
     { name: key('original_title'), label: 'Título original', value: data.original_title ?? '' },
-    { name: key('release_date'), label: 'Fecha de estreno', type: 'date', value: data.release_date?.slice(0, 10) ?? '' },
+    { name: key('release_date'), label: 'Fecha de estreno', type: 'date', value: formatReleaseDate(data.release_date) },
   ];
   if (includeRuntime) fields.push({ name: key('runtime'), label: 'Duración (minutos)', type: 'number', value: data.runtime ?? '' });
   fields.push({
@@ -197,7 +247,7 @@ async function openAdminForm(kind, record = null) {
     fields = [
       { name: 'title', label: 'Título', value: record?.title ?? '', required: true },
       { name: 'original_title', label: 'Título original', value: record?.original_title ?? '' },
-      { name: 'release_date', label: 'Fecha de estreno', type: 'date', value: record?.release_date?.slice(0, 10) ?? '' },
+      { name: 'release_date', label: 'Fecha de estreno', type: 'date', value: formatReleaseDate(record?.release_date) },
       { name: 'runtime', label: 'Duración total (minutos)', type: 'number', value: record?.runtime ?? '' },
       { name: 'season_number', label: 'Número de temporada', type: 'number', value: record?.season_number ?? '', required: true },
       { name: 'tv_show_id', label: 'Serie asociada', value: record?.tv_show_id ?? '', required: true,
@@ -229,6 +279,11 @@ function readForm(form) {
 }
 
 async function saveAdminForm(form) {
+  for (const input of form.querySelectorAll('.date-input')) {
+    input.setCustomValidity(isValidDmyDate(input.value.trim()) ? '' : 'Escribe una fecha real con formato DD-MM-YYYY.');
+  }
+  if (!form.reportValidity()) return;
+
   const kind = form.dataset.kind;
   const id = form.dataset.id;
   const payload = readForm(form);
@@ -239,6 +294,10 @@ async function saveAdminForm(form) {
   await api(endpoint, { method, body: JSON.stringify(payload) });
   document.querySelector('#admin-dialog').close();
   toast(id ? 'Cambios guardados.' : 'Registro creado.');
+  // LOS REGISTROS NUEVOS Y EDITADOS APARECEN PRIMERO; SE LIMPIAN LOS FILTROS Y SE VUELVE A LA PÁGINA UNO
+  // PARA QUE EL ADMINISTRADOR VEA DE INMEDIATO EL REGISTRO GUARDADO.
+  document.querySelector('#admin-search-input').value = '';
+  adminPage = 1;
   await Promise.all([loadAdmin(), loadCatalog(), loadStats()]);
 }
 
@@ -261,6 +320,8 @@ async function handleAdminAction(event) {
 }
 
 async function login() {
+  if (authInitialization) await authInitialization;
+  if (authInitializationError) return;
   if (!authClient) {
     toast('Falta configurar Auth0 en el archivo local .env.');
     return;
@@ -300,8 +361,11 @@ document.querySelector('#hero-login').addEventListener('click', () => login().ca
 document.querySelector('#logout-button').addEventListener('click', () => authClient?.logout({ logoutParams: { returnTo: window.location.origin } }));
 document.querySelector('#close-details').addEventListener('click', () => detailsDialog.close());
 detailsDialog.addEventListener('click', (event) => { if (event.target === detailsDialog) detailsDialog.close(); });
-document.querySelector('#search-input').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') { currentSearch = event.currentTarget.value.trim(); loadedLimit = 40; loadCatalog(); }
+document.querySelector('#catalog-search').addEventListener('submit', (event) => {
+  event.preventDefault();
+  currentSearch = document.querySelector('#search-input').value.trim();
+  loadedLimit = 40;
+  loadCatalog();
 });
 document.querySelectorAll('.filter-chip').forEach((button) => button.addEventListener('click', () => {
   document.querySelector('.filter-chip.active')?.classList.remove('active');
@@ -321,16 +385,76 @@ document.querySelector('#admin-form-content').addEventListener('submit', (event)
 document.querySelectorAll('.admin-tab').forEach((button) => button.addEventListener('click', () => {
   document.querySelector('.admin-tab.active')?.classList.remove('active');
   button.classList.add('active');
+  document.querySelectorAll('.admin-tab').forEach((tab) => tab.setAttribute('aria-selected', String(tab === button)));
   adminKind = button.dataset.kind;
+  adminPage = 1;
   document.querySelector('#create-series-bundle').classList.toggle('hidden', adminKind !== 'series');
   loadAdmin();
 }));
+document.querySelector('#admin-search').addEventListener('submit', (event) => {
+  event.preventDefault();
+  adminPage = 1;
+  loadAdmin();
+});
+document.querySelector('#admin-search-input').addEventListener('input', () => {
+  window.clearTimeout(adminSearchTimer);
+  adminSearchTimer = window.setTimeout(() => {
+    adminPage = 1;
+    loadAdmin();
+  }, 250);
+});
+document.querySelector('#admin-previous').addEventListener('click', () => {
+  if (adminPage > 1) { adminPage -= 1; loadAdmin(); }
+});
+document.querySelector('#admin-next').addEventListener('click', () => {
+  adminPage += 1;
+  loadAdmin();
+});
 grid.addEventListener('click', (event) => {
+  if (event.target.closest('[data-login]')) { login().catch((error) => toast(error.message)); return; }
   const card = event.target.closest('[data-type][data-id]');
   if (card) showDetails({ type: card.dataset.type, id: card.dataset.id });
 });
 
-initializeAuth().catch((error) => {
+const navLinks = [...document.querySelectorAll('.main-nav a[href^="#"]')];
+const navSections = navLinks
+  .map((link) => ({ link, section: document.querySelector(link.getAttribute('href')) }))
+  .filter(({ section }) => section);
+
+function setActiveNavigation(sectionId) {
+  navLinks.forEach((link) => {
+    const active = link.getAttribute('href') === `#${sectionId}`;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+
+function updateActiveNavigation() {
+  const topbar = document.querySelector('.topbar');
+  const activationLine = (topbar?.getBoundingClientRect().bottom ?? 0) + 36;
+  const current = navSections
+    .filter(({ section }) => section.getClientRects().length && section.getBoundingClientRect().top <= activationLine)
+    .at(-1);
+  setActiveNavigation(current?.section.id ?? navSections.find(({ section }) => section.getClientRects().length)?.section.id ?? 'inicio');
+}
+
+let navUpdatePending = false;
+window.addEventListener('scroll', () => {
+  if (navUpdatePending) return;
+  navUpdatePending = true;
+  window.requestAnimationFrame(() => { navUpdatePending = false; updateActiveNavigation(); });
+}, { passive: true });
+window.addEventListener('resize', updateActiveNavigation);
+window.addEventListener('hashchange', () => {
+  const requestedSection = window.location.hash.slice(1);
+  if (navSections.some(({ section }) => section.id === requestedSection)) setActiveNavigation(requestedSection);
+  window.requestAnimationFrame(updateActiveNavigation);
+});
+updateActiveNavigation();
+
+authInitialization = initializeAuth().catch((error) => {
+  authInitializationError = error;
   currentPermissions = new Set();
   setSession(null);
   setEmptyState('No pudimos iniciar sesión', error.message);

@@ -34,7 +34,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const webDirectory = path.resolve(here, '../web/dist');
 
 app.disable('x-powered-by');
-app.use(helmet());
+const auth0Domain = process.env.AUTH0_DOMAIN;
+const auth0Origin = auth0Domain
+  ? `https://${auth0Domain.replace(/^https?:\/\//, '').replace(/\/$/, '')}`
+  : null;
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      connectSrc: ["'self'", ...(auth0Origin ? [auth0Origin] : [])],
+      frameSrc: ["'self'", ...(auth0Origin ? [auth0Origin] : [])],
+    },
+  },
+}));
 app.use(pinoHttp({
   logger,
   genReqId(request, response) {
@@ -48,7 +59,7 @@ app.use(pinoHttp({
     res(response) { return { statusCode: response.statusCode }; },
   },
 }));
-// Attach request logging before body parsing so malformed JSON is captured too.
+// SE REGISTRAN LAS SOLICITUDES ANTES DE ANALIZAR EL CUERPO PARA CAPTURAR TAMBIÉN EL JSON INVÁLIDO.
 app.use(express.json({ limit: '1mb' }));
 
 const repository = new ContentRepository(pool);

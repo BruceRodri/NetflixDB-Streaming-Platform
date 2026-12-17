@@ -8,24 +8,36 @@ function nullableText(value, field, maxLength = 255) {
   return value.trim() || null;
 }
 
+function normalizeReleaseDate(value) {
+  const text = nullableText(value, 'release_date', 10);
+  if (!text) return null;
+
+  // EL FORMULARIO USA DD-MM-YYYY. SE SIGUEN ACEPTANDO FECHAS ISO PARA CLIENTES DE LA API Y
+  // SCRIPTS EXISTENTES; DESPUÉS SE GUARDA UN ÚNICO FORMATO YYYY-MM-DD EN MYSQL.
+  const dmy = /^(\d{2})-(\d{2})-(\d{4})$/.exec(text);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  const dayText = dmy?.[1] ?? iso?.[3];
+  const monthText = dmy?.[2] ?? iso?.[2];
+  const yearText = dmy?.[3] ?? iso?.[1];
+  const day = Number(dayText);
+  const month = Number(monthText);
+  const year = Number(yearText);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if ((!dmy && !iso) || year < 1000 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'release_date debe ser una fecha válida con formato DD-MM-YYYY.');
+  }
+
+  return `${yearText}-${monthText}-${dayText}`;
+}
+
 function normalizeContent(input, { runtime = false } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new AppError(400, 'VALIDATION_ERROR', 'Envía un objeto JSON con los datos del contenido.');
   }
   const title = nullableText(input.title, 'title');
   if (!title) throw new AppError(400, 'VALIDATION_ERROR', 'El título es obligatorio.');
-  const releaseDate = nullableText(input.release_date, 'release_date', 10);
-  if (releaseDate) {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(releaseDate);
-    const [, yearText, monthText, dayText] = match ?? [];
-    const year = Number(yearText);
-    const month = Number(monthText);
-    const day = Number(dayText);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    if (!match || year < 1000 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-      throw new AppError(400, 'VALIDATION_ERROR', 'release_date debe ser una fecha válida con formato YYYY-MM-DD.');
-    }
-  }
+  const releaseDate = normalizeReleaseDate(input.release_date);
   let contentRuntime = null;
   if (runtime && input.runtime !== undefined && input.runtime !== null && input.runtime !== '') {
     contentRuntime = Number(input.runtime);
@@ -78,6 +90,14 @@ function limitedInteger(raw, fallback, maximum) {
   return value;
 }
 
+function pageInteger(raw, fallback, field) {
+  const value = raw === undefined ? fallback : Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new AppError(400, 'VALIDATION_ERROR', `${field} debe ser un entero positivo.`);
+  }
+  return value;
+}
+
 export class ContentService {
   constructor(repository, events) {
     this.repository = repository;
@@ -86,6 +106,33 @@ export class ContentService {
   catalog(search, limit) { return this.repository.listCatalog(search, limitedInteger(limit, 40, 100)); }
   movies(search, limit) { return this.repository.getMovies(search, limitedInteger(limit, 100, 500)); }
   series(search, limit) { return this.repository.getSeries(search, limitedInteger(limit, 100, 500)); }
+  async adminMovies(search, page, pageSize) {
+    const size = limitedInteger(pageSize, 20, 20);
+    const currentPage = pageInteger(page, 1, 'page');
+    const offset = (currentPage - 1) * size;
+    if (!Number.isSafeInteger(offset)) throw new AppError(400, 'VALIDATION_ERROR', 'page está fuera del rango permitido.');
+    const result = await this.repository.getMoviesPage(search, size, offset);
+    return { ...result, total: Number(result.total), page: currentPage, pageSize: size,
+      totalPages: Math.ceil(Number(result.total) / size) };
+  }
+  async adminSeries(search, page, pageSize) {
+    const size = limitedInteger(pageSize, 20, 20);
+    const currentPage = pageInteger(page, 1, 'page');
+    const offset = (currentPage - 1) * size;
+    if (!Number.isSafeInteger(offset)) throw new AppError(400, 'VALIDATION_ERROR', 'page está fuera del rango permitido.');
+    const result = await this.repository.getSeriesPage(search, size, offset);
+    return { ...result, total: Number(result.total), page: currentPage, pageSize: size,
+      totalPages: Math.ceil(Number(result.total) / size) };
+  }
+  async adminSeasons(search, page, pageSize) {
+    const size = limitedInteger(pageSize, 20, 20);
+    const currentPage = pageInteger(page, 1, 'page');
+    const offset = (currentPage - 1) * size;
+    if (!Number.isSafeInteger(offset)) throw new AppError(400, 'VALIDATION_ERROR', 'page está fuera del rango permitido.');
+    const result = await this.repository.getAllSeasonsPage(search, size, offset);
+    return { ...result, total: Number(result.total), page: currentPage, pageSize: size,
+      totalPages: Math.ceil(Number(result.total) / size) };
+  }
   topViewed(limit) { return this.repository.getTopViewed(limitedInteger(limit, 10, 50)); }
 
   async serie(id) {

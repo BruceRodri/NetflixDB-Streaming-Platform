@@ -79,6 +79,40 @@ test('series and season CRUD preserve their foreign-key relationship', async () 
   }
 });
 
+test('admin lists return at most 20 rows, search records, and put edited movies first', async () => {
+  const marker = `NETFLIXDB TEST ADMIN PAGE ${tag}`;
+  const titles = Array.from({ length: 21 }, (_, index) => `${marker} ${String(index + 1).padStart(2, '0')}`);
+  let editedTitle;
+  try {
+    const records = [];
+    for (const title of titles) records.push(await service.createMovie({ title }));
+
+    const firstPage = await service.adminMovies(marker, 1, 20);
+    const secondPage = await service.adminMovies(marker, 2, 20);
+    assert.equal(firstPage.total, 21);
+    assert.equal(firstPage.items.length, 20);
+    assert.equal(secondPage.items.length, 1);
+    assert.equal(secondPage.totalPages, 2);
+    assert.equal(firstPage.items[0].id, records.at(-1).id, 'newly created movies appear first');
+
+    editedTitle = `${titles[0]} EDITED`;
+    await service.updateMovie(records[0].id, { title: editedTitle });
+    const afterEdit = await service.adminMovies(marker, 1, 20);
+    assert.equal(afterEdit.items[0].id, records[0].id);
+    assert.equal(afterEdit.items[0].title, editedTitle);
+
+    // LOS DATOS EXISTENTES DE NETFLIXDB TAMBIÉN PRUEBAN LA PAGINACIÓN DE SERIES Y TEMPORADAS.
+    const seriesPage = await service.adminSeries('', 1, 20);
+    const seasonPage = await service.adminSeasons('', 1, 20);
+    assert.equal(seriesPage.items.length, 20);
+    assert.equal(seasonPage.items.length, 20);
+    assert.ok(seriesPage.total > 20);
+    assert.ok(seasonPage.total > 20);
+  } finally {
+    await Promise.all([...titles, ...(editedTitle ? [editedTitle] : [])].map(removeMovieByTitle));
+  }
+});
+
 test('transaction commits a series and first season together', async () => {
   const title = newTitle('TX-COMMIT');
   try {

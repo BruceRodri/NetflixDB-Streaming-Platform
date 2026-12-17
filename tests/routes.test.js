@@ -18,6 +18,8 @@ const fakeAuthenticate = (request, response, next) => {
 test('REST routes return the expected HTTP statuses with injected test authentication', async (context) => {
   const service = {
     catalog: () => [{ id: 12, type: 'movie', title: 'REST demo' }],
+    adminMovies: async (...args) => ({ items: [{ id: 8, title: 'Most recent' }], total: 21,
+      page: Number(args[1]), pageSize: Number(args[2]), totalPages: 2 }),
     createMovie: async (body) => ({ id: 73, ...body }),
     movie: async () => { throw new AppError(404, 'NOT_FOUND', 'No se encontró la película.'); },
   };
@@ -42,6 +44,19 @@ test('REST routes return the expected HTTP statuses with injected test authentic
   const readerCatalog = await request('/api/catalog', { headers: { authorization: 'Bearer reader-test-token' } });
   assert.equal(readerCatalog.status, 200);
   assert.equal((await readerCatalog.json())[0].title, 'REST demo');
+
+  const adminPage = await request('/api/admin/movies?q=recent&page=2&pageSize=20', {
+    headers: { authorization: 'Bearer admin-test-token' },
+  });
+  assert.equal(adminPage.status, 200);
+  assert.deepEqual(await adminPage.json(), {
+    items: [{ id: 8, title: 'Most recent' }], total: 21, page: 2, pageSize: 20, totalPages: 2,
+  });
+
+  const readerAdminPage = await request('/api/admin/movies', {
+    headers: { authorization: 'Bearer reader-test-token' },
+  });
+  assert.equal(readerAdminPage.status, 403);
 
   const forbiddenWrite = await request('/api/movies', {
     method: 'POST', headers: { authorization: 'Bearer reader-test-token', 'content-type': 'application/json' },

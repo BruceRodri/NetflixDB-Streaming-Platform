@@ -15,6 +15,13 @@ export function createRoutes(service, { authenticate = requireAuth, authorize = 
   router.get('/catalog', ...read, async (req, res) => res.json(await service.catalog(searchText(req.query.q), req.query.limit)));
   router.get('/stats/top', ...read, async (req, res) => res.json(await service.topViewed(req.query.limit)));
 
+  router.get('/admin/movies', ...write, async (req, res) => res.json(await service.adminMovies(
+    searchText(req.query.q), req.query.page, req.query.pageSize)));
+  router.get('/admin/series', ...write, async (req, res) => res.json(await service.adminSeries(
+    searchText(req.query.q), req.query.page, req.query.pageSize)));
+  router.get('/admin/seasons', ...write, async (req, res) => res.json(await service.adminSeasons(
+    searchText(req.query.q), req.query.page, req.query.pageSize)));
+
   router.get('/movies', ...read, async (req, res) => res.json(await service.movies(searchText(req.query.q), req.query.limit)));
   router.get('/movies/:id', ...read, async (req, res) => res.json(await service.movie(req.params.id)));
   router.post('/movies', ...write, async (req, res) => res.status(201).json(await service.createMovie(req.body, req.id)));

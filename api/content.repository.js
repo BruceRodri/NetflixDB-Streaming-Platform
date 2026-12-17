@@ -25,6 +25,15 @@ export class ContentRepository {
          FROM movie WHERE title LIKE ? ORDER BY title LIMIT ?`, [`%${search}%`, limit]);
     return rows;
   }
+  async getMoviesPage(search = '', limit = 20, offset = 0) {
+    const term = `%${search}%`;
+    const [[{ total }]] = await this.database.execute('SELECT COUNT(*) AS total FROM movie WHERE title LIKE ?', [term]);
+    const [items] = await this.database.execute(
+      `SELECT id, title, original_title, release_date, runtime, available_globally, locale
+         FROM movie WHERE title LIKE ? ORDER BY modified_date DESC, id DESC LIMIT ? OFFSET ?`,
+      [term, limit, offset]);
+    return { items, total };
+  }
   async getMovie(id) {
     const [rows] = await this.database.execute('SELECT * FROM movie WHERE id = ?', [id]);
     return rows[0] ?? null;
@@ -58,6 +67,19 @@ export class ContentRepository {
         GROUP BY t.id, t.title, t.original_title, t.release_date, t.available_globally, t.locale
         ORDER BY t.title LIMIT ?`, [`%${search}%`, limit]);
     return rows;
+  }
+  async getSeriesPage(search = '', limit = 20, offset = 0) {
+    const term = `%${search}%`;
+    const [[{ total }]] = await this.database.execute('SELECT COUNT(*) AS total FROM tv_show WHERE title LIKE ?', [term]);
+    const [items] = await this.database.execute(
+      `SELECT t.id, t.title, t.original_title, t.release_date, t.available_globally,
+              t.locale, COUNT(s.id) AS season_count
+         FROM tv_show t LEFT JOIN season s ON s.tv_show_id = t.id
+        WHERE t.title LIKE ?
+        GROUP BY t.id, t.title, t.original_title, t.release_date, t.available_globally, t.locale
+        ORDER BY t.modified_date DESC, t.id DESC LIMIT ? OFFSET ?`,
+      [term, limit, offset]);
+    return { items, total };
   }
   async getSerie(id) {
     const [rows] = await this.database.execute('SELECT * FROM tv_show WHERE id = ?', [id]);
@@ -98,6 +120,20 @@ export class ContentRepository {
         WHERE s.title LIKE ? OR t.title LIKE ?
         ORDER BY t.title, s.season_number LIMIT ?`, [`%${search}%`, `%${search}%`, limit]);
     return rows;
+  }
+  async getAllSeasonsPage(search = '', limit = 20, offset = 0) {
+    const term = `%${search}%`;
+    const [[{ total }]] = await this.database.execute(
+      'SELECT COUNT(*) AS total FROM season s JOIN tv_show t ON t.id = s.tv_show_id WHERE s.title LIKE ? OR t.title LIKE ?',
+      [term, term]);
+    const [items] = await this.database.execute(
+      `SELECT s.id, s.title, s.original_title, s.release_date, s.runtime, s.season_number,
+              s.tv_show_id, t.title AS series_title
+         FROM season s JOIN tv_show t ON t.id = s.tv_show_id
+        WHERE s.title LIKE ? OR t.title LIKE ?
+        ORDER BY s.modified_date DESC, s.id DESC LIMIT ? OFFSET ?`,
+      [term, term, limit, offset]);
+    return { items, total };
   }
   async getSeason(id) {
     const [rows] = await this.database.execute('SELECT * FROM season WHERE id = ?', [id]);

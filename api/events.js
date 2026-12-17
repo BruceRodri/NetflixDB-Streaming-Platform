@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
 
-// Observer: services publish content events; the server subscribes and writes structured audit logs.
+// OBSERVADOR: LOS SERVICIOS PUBLICAN EVENTOS DE CONTENIDO Y EL SERVIDOR LOS REGISTRA ESTRUCTURADAMENTE.
 export const domainEvents = new EventEmitter();
 domainEvents.setMaxListeners(20);

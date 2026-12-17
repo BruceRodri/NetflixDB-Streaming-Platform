@@ -4,6 +4,5 @@
 node_modules/
 web/dist/
 coverage/
-evidencias/
 *.log
 .DS_Store
