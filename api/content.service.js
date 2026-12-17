@@ -15,13 +15,21 @@ function normalizeContent(input, { runtime = false } = {}) {
   const title = nullableText(input.title, 'title');
   if (!title) throw new AppError(400, 'VALIDATION_ERROR', 'El título es obligatorio.');
   const releaseDate = nullableText(input.release_date, 'release_date', 10);
-  if (releaseDate && !/^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) {
-    throw new AppError(400, 'VALIDATION_ERROR', 'release_date debe tener el formato YYYY-MM-DD.');
+  if (releaseDate) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(releaseDate);
+    const [, yearText, monthText, dayText] = match ?? [];
+    const year = Number(yearText);
+    const month = Number(monthText);
+    const day = Number(dayText);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (!match || year < 1000 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'release_date debe ser una fecha válida con formato YYYY-MM-DD.');
+    }
   }
   let contentRuntime = null;
   if (runtime && input.runtime !== undefined && input.runtime !== null && input.runtime !== '') {
     contentRuntime = Number(input.runtime);
-    if (!Number.isInteger(contentRuntime) || contentRuntime <= 0) {
+    if (!Number.isSafeInteger(contentRuntime) || contentRuntime <= 0) {
       throw new AppError(400, 'VALIDATION_ERROR', 'runtime debe ser un entero positivo.');
     }
   }
@@ -46,11 +54,11 @@ function normalizeSeason(input) {
   const season = normalizeContent(input, { runtime: true });
   const number = input.season_number === undefined || input.season_number === null || input.season_number === ''
     ? null : Number(input.season_number);
-  if (number !== null && (!Number.isInteger(number) || number <= 0)) {
+  if (number !== null && (!Number.isSafeInteger(number) || number <= 0)) {
     throw new AppError(400, 'VALIDATION_ERROR', 'season_number debe ser un entero positivo.');
   }
   const showId = Number(input.tv_show_id);
-  if (!Number.isInteger(showId) || showId <= 0) {
+  if (!Number.isSafeInteger(showId) || showId <= 0) {
     throw new AppError(400, 'VALIDATION_ERROR', 'tv_show_id debe identificar una serie existente.');
   }
   return { ...season, season_number: number, tv_show_id: showId };
@@ -58,7 +66,7 @@ function normalizeSeason(input) {
 
 function validId(raw) {
   const id = Number(raw);
-  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', 'El identificador debe ser un entero positivo.');
+  if (!Number.isSafeInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', 'El identificador debe ser un entero positivo seguro.');
   return id;
 }
 
@@ -163,7 +171,7 @@ export class ContentService {
     const serie = normalizeContent(body.serie);
     const seasonContent = normalizeContent(body.season, { runtime: true });
     const seasonNumber = Number(body.season?.season_number ?? 1);
-    if (!Number.isInteger(seasonNumber) || seasonNumber < 1) {
+    if (!Number.isSafeInteger(seasonNumber) || seasonNumber < 1) {
       throw new AppError(400, 'VALIDATION_ERROR', 'season_number debe ser un entero positivo.');
     }
     const result = await this.repository.createSerieWithFirstSeason(serie, {

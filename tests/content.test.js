@@ -15,6 +15,8 @@ test('rejects invalid titles and identifiers with a 400 validation error', async
   const { service } = makeService();
   await assert.rejects(service.createMovie({ title: '   ' }), (error) =>
     error instanceof AppError && error.status === 400 && error.code === 'VALIDATION_ERROR');
+  await assert.rejects(service.createMovie({ title: 'Demo', release_date: '2026-02-30' }), (error) =>
+    error instanceof AppError && error.status === 400 && error.code === 'VALIDATION_ERROR');
   await assert.rejects(service.movie('not-an-id'), (error) =>
     error instanceof AppError && error.status === 400 && error.code === 'VALIDATION_ERROR');
 });
