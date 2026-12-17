@@ -24,4 +24,4 @@ Guarda las imágenes en una carpeta local `evidencias/` con estos nombres. Toma 
 | 18 | `18-pruebas-resultados.png` | Resultados de `npm test` (7 unitarias), `npm run test:integration` (4 de integración) y `npm run test:http` (HTTP 400 visible en Loki). |
 | 19 | `19-repositorio-publico.png` | Repositorio público con README, código y scripts, sin secretos. |
 
-**Captura 01 ya corresponde a la pantalla de Docker Desktop abierta durante la sesión.** El asistente irá indicando las capturas siguientes al llegar a cada estado verificable.
+El asistente irá indicando las capturas al llegar a cada estado verificable. Las imágenes no se guardan automáticamente: confirma que cada archivo exista en `evidencias/` antes de incorporarlo al informe.
