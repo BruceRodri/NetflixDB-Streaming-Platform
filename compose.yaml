@@ -1,0 +1,53 @@
+services:
+  netflixdb:
+    image: mysql:8.4
+    container_name: netflixdb-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: netflixdb
+      APP_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:33063:3306"
+    mem_limit: 1536m
+    volumes:
+      - netflixdb_mysql_data:/var/lib/mysql
+      - ./database/netflixdb-mysql.sql:/docker-entrypoint-initdb.d/01-netflixdb.sql:ro
+      - ./database/02-create-app-user.sh:/docker-entrypoint-initdb.d/02-create-app-user.sh:ro
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: netflixdb-loki
+    command: -config.file=/etc/loki/config.yaml
+    ports:
+      - "127.0.0.1:3100:3100"
+    mem_limit: 512m
+    volumes:
+      - ./observability/loki-config.yaml:/etc/loki/config.yaml:ro
+      - netflixdb_loki_data:/loki
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    container_name: netflixdb-grafana
+    depends_on:
+      - loki
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SERVER_ROOT_URL: http://127.0.0.1:3001
+    ports:
+      - "127.0.0.1:3001:3000"
+    mem_limit: 768m
+    volumes:
+      - netflixdb_grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    restart: unless-stopped
+
+volumes:
+  netflixdb_mysql_data:
+  netflixdb_loki_data:
+  netflixdb_grafana_data:

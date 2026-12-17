@@ -1,0 +1,34 @@
+{
+  "name": "netflixdb-streaming-platform",
+  "version": "1.0.0",
+  "description": "Plataforma web académica de catálogo para NetflixDB",
+  "main": "api/server.js",
+  "scripts": {
+    "dev": "concurrently -k \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "node --watch api/server.js",
+    "dev:web": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "test": "node --test tests/content.test.js",
+    "test:integration": "node --import dotenv/config --test tests/database.integration.test.js",
+    "start": "node api/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@auth0/auth0-spa-js": "^2.32.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-oauth2-jwt-bearer": "^1.11.0",
+    "helmet": "^9.0.0",
+    "mysql2": "^3.27.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "pino-loki": "^3.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "vite": "^8.4.4"
+  }
+}

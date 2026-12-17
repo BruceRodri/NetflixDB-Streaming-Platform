@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101014" />
+    <meta name="description" content="Explora y administra el catálogo académico de NetflixDB." />
+    <title>NETFLIXDB | Catálogo</title>
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <header class="topbar">
+      <a class="brand" href="#inicio" aria-label="NetflixDB inicio"><span class="brand-mark">N</span><span>NETFLIX<span class="brand-light">DB</span></span></a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a class="active" href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a><a href="#destacados">Más vistos</a><a id="admin-link" class="hidden" href="#administrar">Administrar</a>
+      </nav>
+      <div class="account-area">
+        <span id="account-label" class="account-label">Sesión no iniciada</span>
+        <button id="login-button" class="button button-outline" type="button">Iniciar sesión</button>
+        <button id="logout-button" class="button button-outline hidden" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <main id="inicio">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="live-dot"></span> TU CATÁLOGO, EN UN SOLO LUGAR</p>
+          <h1>Historias para<br /><span>quedarse a ver.</span></h1>
+          <p class="hero-description">Explora películas, descubre series y consulta sus temporadas. Un catálogo conectado a los datos de NetflixDB.</p>
+          <div class="hero-actions"><a class="button button-primary" href="#catalogo"><span>Explorar catálogo</span><span aria-hidden="true">↘</span></a><button id="hero-login" class="button button-quiet" type="button">Acceso de estudiante <span aria-hidden="true">↗</span></button></div>
+          <div class="hero-meta"><span><b id="catalog-total">—</b> títulos consultables</span><span class="meta-divider"></span><span>Películas <i>+</i> Series</span></div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+          <div class="art-panel panel-back"><span class="panel-number">02</span><span class="panel-caption">UNA NUEVA HISTORIA</span></div>
+          <div class="art-panel panel-main"><div class="panel-glow"></div><span class="panel-kicker">NETFLIXDB ORIGINAL</span><strong>El próximo<br />gran estreno.</strong><span class="panel-footer">DESCUBRE ALGO DIFERENTE <i>↗</i></span></div>
+          <div class="floating-tag tag-top"><span class="tag-icon">✦</span><span><small>RECOMENDADO</small><b>Para tu próxima noche</b></span></div>
+          <div class="floating-tag tag-bottom"><span class="tag-bars"><i></i><i></i><i></i><i></i></span><span><small>CATÁLOGO</small><b>Siempre hay más</b></span></div>
+        </div>
+        <div class="hero-bottom"><span>COLECCIÓN 2024</span><span class="hero-line"></span><span>DESLIZA PARA DESCUBRIR</span></div>
+      </section>
+
+      <section id="catalogo" class="content-section">
+        <div class="section-heading"><div><p class="eyebrow">UNIVERSO NETFLIXDB</p><h2>Explora el catálogo</h2><p class="section-subtitle">Una selección de películas y series para descubrir.</p></div><div class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Buscar un título..." aria-label="Buscar por título" /><kbd>ENTER</kbd></div></div>
+        <div class="filter-row"><button class="filter-chip active" data-filter="all">Todo <span id="all-count">—</span></button><button class="filter-chip" data-filter="movie">Películas</button><button class="filter-chip" data-filter="series">Series</button><span id="results-label" class="results-label">Inicia sesión para consultar el catálogo</span></div>
+        <div id="catalog-grid" class="catalog-grid"><div class="empty-state"><span class="empty-icon">✦</span><h3>Tu siguiente historia te espera</h3><p>Inicia sesión con tu cuenta autorizada para explorar el catálogo.</p></div></div>
+        <div class="load-more-wrap"><button id="load-more" class="button button-outline hidden" type="button">Ver más títulos <span>↓</span></button></div>
+      </section>
+
+      <section id="administrar" class="admin-section hidden">
+        <div class="section-heading"><div><p class="eyebrow">SOLO ADMINISTRADORES</p><h2>Gestiona el catálogo</h2><p class="section-subtitle">Los cambios se guardan directamente en NetflixDB.</p></div><div class="admin-create-actions"><button id="create-series-bundle" class="button button-outline hidden" type="button">Serie + primera temporada <span>＋</span></button><button id="create-content" class="button button-primary" type="button">Nuevo registro <span>＋</span></button></div></div>
+        <div class="admin-toolbar"><div class="admin-tabs"><button class="admin-tab active" data-kind="movie">Películas</button><button class="admin-tab" data-kind="series">Series</button><button class="admin-tab" data-kind="season">Temporadas</button></div><span id="admin-count" class="results-label"></span></div>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>TÍTULO</th><th>TIPO / SERIE</th><th>FECHA</th><th></th></tr></thead><tbody id="admin-rows"><tr><td colspan="4" class="admin-message">Inicia sesión como administrador para gestionar registros.</td></tr></tbody></table></div>
+      </section>
+
+      <section id="destacados" class="featured-section">
+        <div class="featured-heading"><div><p class="eyebrow">EN TENDENCIA</p><h2>Los más vistos</h2></div><p>Destacados según las estadísticas de visualización de NetflixDB.</p></div>
+        <div id="stats-list" class="stats-list"><div class="stats-empty">Los datos destacados aparecerán después de iniciar sesión.</div></div>
+      </section>
+    </main>
+
+    <footer class="footer"><a class="brand footer-brand" href="#inicio"><span class="brand-mark">N</span><span>NETFLIX<span class="brand-light">DB</span></span></a><span>Catálogo académico conectado a NetflixDB</span><span>© 2026 · Proyecto Unidad 2</span></footer>
+
+    <dialog id="details-dialog" class="details-dialog"><button id="close-details" class="dialog-close" aria-label="Cerrar">×</button><div id="details-content"></div></dialog>
+    <dialog id="admin-dialog" class="details-dialog admin-dialog"><button id="close-admin" class="dialog-close" aria-label="Cerrar">×</button><div id="admin-form-content"></div></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
